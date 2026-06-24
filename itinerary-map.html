@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alps & Milan Itinerary — Drive Times Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:Inter,-apple-system,Segoe UI,Arial,sans-serif;color:#0f172a}
+  #wrap{display:flex;height:100vh;width:100%}
+  #panel{width:360px;min-width:360px;height:100%;overflow-y:auto;background:#0f172a;color:#e2e8f0;padding:0}
+  #map{flex:1;height:100%}
+  .phead{padding:22px 22px 16px;border-bottom:1px solid #1e293b}
+  .firm{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#60a5fa;font-weight:700}
+  .phead h1{font-size:19px;margin:8px 0 4px;letter-spacing:-.01em}
+  .phead p{font-size:13px;color:#94a3b8;margin:0;line-height:1.5}
+  .summary{display:flex;gap:8px;padding:16px 22px;border-bottom:1px solid #1e293b}
+  .stat{flex:1;background:#1e293b;border-radius:10px;padding:10px 12px}
+  .stat .n{font-size:18px;font-weight:800;letter-spacing:-.02em}
+  .stat .l{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8;margin-top:2px}
+  .legs{padding:8px 0}
+  .leg{padding:16px 22px;border-bottom:1px solid #1e293b;cursor:pointer;transition:background .15s}
+  .leg:hover{background:#162136}
+  .leg .num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#2563eb;color:#fff;font-size:12px;font-weight:700;margin-right:8px}
+  .leg .route{font-size:14px;font-weight:700;display:flex;align-items:center}
+  .leg .route span.txt{flex:1}
+  .leg .meta{margin:10px 0 0 32px;display:flex;gap:14px;font-size:13px}
+  .leg .meta .km{color:#38bdf8;font-weight:700}
+  .leg .meta .hr{color:#fbbf24;font-weight:700}
+  .leg .via{margin:6px 0 0 32px;font-size:12px;color:#94a3b8}
+  .leg .date{margin:6px 0 0 32px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#64748b;font-weight:600}
+  .flights{padding:16px 22px;border-bottom:1px solid #1e293b;font-size:12px;color:#94a3b8;line-height:1.6}
+  .flights h2{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#60a5fa;margin:0 0 8px}
+  .foot{padding:16px 22px;font-size:11px;color:#475569;line-height:1.5}
+  /* Map markers */
+  .pin{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.4);border:2px solid #fff}
+  .pin b{transform:rotate(45deg);color:#fff;font-size:13px;font-weight:800}
+  .pin.start{background:#0d9488}.pin.mid{background:#2563eb}.pin.end{background:#dc2626}.pin.air{background:#7c3aed}
+  .timebadge{background:#fff;border:2px solid #2563eb;border-radius:14px;padding:3px 9px;font-size:12px;font-weight:800;color:#1e3a8a;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+  .timebadge small{display:block;font-size:10px;font-weight:600;color:#64748b;text-align:center}
+  .leaflet-popup-content{font-family:Inter,sans-serif;font-size:13px}
+  .leaflet-popup-content b{font-size:14px}
+  @media(max-width:760px){#wrap{flex-direction:column}#panel{width:100%;min-width:0;height:auto;max-height:46vh}#map{height:54vh}}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="panel">
+    <div class="phead">
+      <div class="firm">Travel Itinerary</div>
+      <h1>Alps &amp; Milan — Drive Map</h1>
+      <p>July 20–26, 2026 · Geneva → Chamonix → Uriage → Milan</p>
+    </div>
+    <div class="summary">
+      <div class="stat"><div class="n">~693 km</div><div class="l">Total drive</div></div>
+      <div class="stat"><div class="n">~7h30</div><div class="l">Behind wheel</div></div>
+      <div class="stat"><div class="n">3</div><div class="l">Drive legs</div></div>
+    </div>
+    <div class="legs" id="legs"></div>
+    <div class="flights">
+      <h2>Air segments (context)</h2>
+      Mon Jul 20 — LAX → CDG, AF 0025, dep 18:25<br>
+      Tue Jul 21 — CDG → GVA, AF 1342, arr 17:25<br>
+      <em>Ground transport begins at Geneva (GVA).</em>
+    </div>
+    <div class="foot">
+      Drive distances &amp; times are road-routing estimates (A40 / A41 / A43 motorways
+      &amp; Fréjus Tunnel) and exclude border, toll &amp; rest stops. Vignette required for
+      Swiss roads; tolls apply in France &amp; Italy. Click a leg or pin for detail.
+    </div>
+  </div>
+  <div id="map"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+const stops = [
+  {name:"Geneva Airport (GVA)", sub:"Arrival hub · Tue Jul 21, 17:25", ll:[46.2381,6.1089], cls:"air", label:"A"},
+  {name:"Le Hameau Albert 1er", sub:"Chamonix-Mont-Blanc · check-in Jul 21", ll:[45.9300,6.8665], cls:"start", label:"1"},
+  {name:"Maison Aribert", sub:"Saint-Martin-d'Uriage · Jul 23–25", ll:[45.2017,5.8267], cls:"mid", label:"2"},
+  {name:"Santa Marta Suites", sub:"Milan, Italy · Jul 25–26", ll:[45.4630,9.1820], cls:"end", label:"3"}
+];
+
+// Approximate road waypoints so the lines follow real routes, not straight hops.
+const legs = [
+  {
+    n:1, from:"Geneva Airport (GVA)", to:"Chamonix — Le Hameau Albert 1er",
+    km:"88 km", hr:"~1 hr", date:"Tue Jul 21",
+    via:"A40 Autoroute Blanche via Cluses",
+    color:"#0d9488",
+    path:[[46.2381,6.1089],[46.1920,6.2360],[46.0606,6.5790],[45.9237,6.8694],[45.9300,6.8665]]
+  },
+  {
+    n:2, from:"Chamonix", to:"Maison Aribert — Saint-Martin-d'Uriage",
+    km:"~210 km", hr:"~2 hr 15 min", date:"Thu Jul 23",
+    via:"A40 → A41 via Annecy, Chambéry & Grenoble",
+    color:"#2563eb",
+    path:[[45.9300,6.8665],[45.8992,6.1294],[45.6420,6.0540],[45.5646,5.9178],[45.1885,5.7245],[45.2017,5.8267]]
+  },
+  {
+    n:3, from:"Saint-Martin-d'Uriage", to:"Milan — Santa Marta Suites",
+    km:"~395 km", hr:"~4 hr 15 min", date:"Sat Jul 25",
+    via:"A43 → Fréjus Tunnel → A32/A4 via Torino",
+    color:"#dc2626",
+    path:[[45.2017,5.8267],[45.1885,5.7245],[45.5646,5.9178],[45.2090,6.6900],[45.1376,7.0524],[45.0703,7.6869],[45.4654,9.1859],[45.4630,9.1820]]
+  }
+];
+
+const map = L.map('map', {scrollWheelZoom:true}).setView([45.75,6.9], 8);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom:18, attribution:'&copy; OpenStreetMap contributors'
+}).addTo(map);
+
+const allBounds = [];
+
+// Draw leg polylines + drive-time badges
+legs.forEach(leg => {
+  const line = L.polyline(leg.path, {color:leg.color, weight:5, opacity:.85}).addTo(map);
+  leg.line = line;
+  leg.path.forEach(p=>allBounds.push(p));
+  const mid = leg.path[Math.floor(leg.path.length/2)];
+  L.marker(mid, {icon:L.divIcon({className:'', html:
+    `<div class="timebadge">${leg.hr}<small>${leg.km}</small></div>`, iconSize:[1,1]})}).addTo(map);
+});
+
+// Draw stop pins
+stops.forEach(s => {
+  const icon = L.divIcon({className:'', html:`<div class="pin ${s.cls}"><b>${s.label}</b></div>`,
+    iconSize:[30,30], iconAnchor:[15,30], popupAnchor:[0,-30]});
+  L.marker(s.ll, {icon}).addTo(map).bindPopup(`<b>${s.name}</b><br>${s.sub}`);
+});
+
+map.fitBounds(allBounds, {padding:[50,50]});
+
+// Sidebar leg list
+const legsEl = document.getElementById('legs');
+legs.forEach(leg => {
+  const d = document.createElement('div');
+  d.className = 'leg';
+  d.innerHTML =
+    `<div class="route"><span class="num">${leg.n}</span><span class="txt">${leg.from} → ${leg.to}</span></div>
+     <div class="meta"><span class="km">${leg.km}</span><span class="hr">⏱ ${leg.hr}</span></div>
+     <div class="via">${leg.via}</div>
+     <div class="date">Travel day · ${leg.date}</div>`;
+  d.onclick = () => map.fitBounds(leg.line.getBounds(), {padding:[60,60]});
+  legsEl.appendChild(d);
+});
+</script>
+</body>
+</html>
